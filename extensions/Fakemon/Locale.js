@@ -1,4 +1,4 @@
-.// Name: Locale
+// Name: Locale
 // ID: fakemonLocale
 // Description: Blocks for manual translations and language information.
 // By: Scratch_Fakemon <https://scratch.mit.edu/users/Scratch_Fakemon/>
@@ -1027,7 +1027,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
                 localeObject?.[viewedLanguage],
                 sourceName
               );
-            };
+            }
 
             refillTable(viewedLanguage);
           });
@@ -1154,9 +1154,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
           return;
         }
 
-        if (
-          Object.prototype.hasOwnProperty.call(localeObject, languageCode)
-        ) {
+        if (Object.prototype.hasOwnProperty.call(localeObject, languageCode)) {
           alert(
             Scratch.translate("Language {lang} already exists.", {
               lang: languageCode,
@@ -1399,94 +1397,106 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
     /**
      * @returns {any}
-     * @param {{ TEXT: string; LANG: string; VARS?: any, throwErrorOnFail?: boolean }} args
+     * @param {{ TEXT: string | any; LANG: string | any; VARS?: any, throwErrorOnFail?: boolean }} args
      */
     translate(args) {
-      args.TEXT = Cast.toString(args.TEXT);
-      const isSpecial = args.TEXT.startsWith(config.specialPrefix);
+      let text = Cast.toString(args.TEXT);
+      let lang = Cast.toString(args.LANG);
+      let vars = args.VARS; // I don't know why it exists, maybe so the log info can have the variables?
+
+      if (Object.getPrototypeOf(args.VARS) === Array.prototype) {
+        vars = null;
+      } else if (Object.getPrototypeOf(args.VARS) !== Object.prototype) {
+        try {
+          vars = JSON.parse(Cast.toString(vars));
+        } catch {
+          vars = null;
+        }
+      }
+
+      const isSpecial = text.startsWith(config.specialPrefix);
       const throwErrorOnFail = config.throwErrorOnFail || args.throwErrorOnFail;
+
       const translationLogInfo = {
-        text: args.TEXT,
-        lang: args.LANG,
+        text,
+        lang,
+        vars,
         isSpecial: isSpecial,
-        vars: args.VARS
-          ? Object.getPrototypeOf(args.VARS) == Object.prototype
-            ? args.VARS
-            : JSON.parse(args.VARS)
-          : null,
         timestamp: new Date().getTime(),
       };
 
       allAttemptedTranslations.push(translationLogInfo);
 
       try {
-        let translation = localeObject[args.LANG][args.TEXT];
+        let translation = localeObject?.[lang]?.[text];
+
         if (!translation) {
-          translation = throwErrorOnFail
-            ? Scratch.translate(
-                `The {lang} translation object does not contain an entry for {text}`,
-                { lang: args.LANG, text: args.TEXT }
-              )
-            : isSpecial && args.LANG != config.specialFallback
-              ? this.translate({
-                  ...args,
-                  LANG: config.specialFallback,
-                  throwErrorOnFail: true,
-                })
-              : args.TEXT;
+          if (throwErrorOnFail) {
+            translation = Scratch.translate(
+              `The {lang} translation object does not contain an entry for {text}!`,
+              { lang, text }
+            );
+          } else if (isSpecial && lang != config?.specialFallback) {
+            translation = this.translate({
+              ...args,
+              LANG: config.specialFallback,
+              throwErrorOnFail: true,
+            });
+          } else translation = text;
 
           allFailedTranslations.push({
             ...translationLogInfo,
             error: Scratch.translate(
               `The {lang} translation object does not contain an entry for {text}`,
-              { lang: args.LANG, text: args.TEXT }
+              { lang, text }
             ),
           });
         }
 
-        if (Object.getPrototypeOf(translation) == Object.prototype) {
+        if (Object.getPrototypeOf(translation) === Object.prototype) {
           translation = JSON.stringify(translation);
         }
 
-        return Cast.toString(translation || args.TEXT);
+        return Cast.toString(translation || text);
       } catch (error) {
         allFailedTranslations.push({
           ...translationLogInfo,
           // @ts-ignore
           error: error.message,
         });
-        // @ts-ignore
-        return throwErrorOnFail
-          ? // @ts-ignore
-            error.message
-          : isSpecial && args.LANG != config.specialFallback
-            ? this.translate({
-                ...args,
-                LANG: config.specialFallback,
-                throwErrorOnFail: true,
-              })
-            : args.TEXT;
+
+        if (throwErrorOnFail) return error.message;
+        if (isSpecial && lang != config.specialFallback) {
+          return this.translate({
+            ...args,
+            LANG: config.specialFallback,
+            throwErrorOnFail: true,
+          });
+        }
+
+        return text;
       }
     }
 
     /** @param {{ VARS?: any; TEXT: any; LANG: any; }} args */
     placeholderTranslate(args) {
+      let vars = args.VARS;
+
+      if (Object.getPrototypeOf(vars) !== Object.prototype)
+        try {
+          vars = JSON.parse(vars);
+        } catch {
+          vars = Object.create(null);
+        }
+
       const translated = this.translate({
         TEXT: Cast.toString(args.TEXT),
         LANG: Cast.toString(args.LANG),
+        VARS: vars,
       });
 
-      let variables = args.VARS;
-
-      if (Object.getPrototypeOf(variables) !== Object.prototype)
-        try {
-          variables = JSON.parse(variables);
-        } catch {
-          variables = Object.create(null);
-        }
-
       try {
-        return this._evaluatePlaceholders(translated, variables);
+        return this._evaluatePlaceholders(translated, vars);
       } catch {
         return "";
       }
@@ -1790,12 +1800,12 @@ Locale can be confusing to some users, so accurate documentation should help exp
         }
 
         get value() {
-          if (this.variable) {
-            if (Object.prototype.hasOwnProperty.call(variables, this.variable))
-              return variables?.[this.variable];
+          if (!this.variable) return undefined;
 
-            return undefined;
-          } else return undefined;
+          if (Object.prototype.hasOwnProperty.call(variables, this.variable))
+            return variables?.[this.variable];
+
+          return undefined;
         }
 
         set value(/** @type {any} */ newValue) {
