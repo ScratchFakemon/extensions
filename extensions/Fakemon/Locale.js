@@ -1,4 +1,4 @@
-// Name: Locale
+.// Name: Locale
 // ID: fakemonLocale
 // Description: Blocks for manual translations and language information.
 // By: Scratch_Fakemon <https://scratch.mit.edu/users/Scratch_Fakemon/>
@@ -1003,8 +1003,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
           actionButton.addEventListener("click", () => {
             let whichPrompt = showAllLanguages
-              ? 'Are you sure you want to delete the string "{string}" for this language?'
-              : 'Are you sure you want to delete the string "{string}" for ALL languages?';
+              ? 'Are you sure you want to remove the string "{string}" for this language?'
+              : 'Are you sure you want to remove the string "{string}" for ALL languages?';
 
             if (
               !confirm(
@@ -1022,15 +1022,14 @@ Locale can be confusing to some users, so accurate documentation should help exp
                   sourceName
                 );
               });
-
-              refillTable(viewedLanguage);
             } else {
               Reflect.deleteProperty(
                 localeObject?.[viewedLanguage],
                 sourceName
               );
-              refillTable(viewedLanguage);
-            }
+            };
+
+            refillTable(viewedLanguage);
           });
 
           actionItem.appendChild(actionButton);
@@ -1136,46 +1135,45 @@ Locale can be confusing to some users, so accurate documentation should help exp
       refillTable(viewedLanguage);
 
       langSelection.addEventListener("change", async () => {
-        if (langSelection.selectedOptions?.[0]?.value === "%new") {
-          let languageCode = await prompt(
-            Scratch.translate(
-              "What should the language code be? (blank to cancel)"
-            )
-          );
-
-          if (!languageCode) {
-            langSelection.value = viewedLanguage;
-
-            return;
-          }
-
-          if (
-            Object.prototype.hasOwnProperty.call(localeObject, languageCode)
-          ) {
-            alert(
-              Scratch.translate("Language {lang} already exists.", {
-                lang: languageCode,
-              })
-            );
-
-            langSelection.value = viewedLanguage;
-
-            return;
-          }
-
-          Reflect.set(localeObject, languageCode, Object.create(null));
-
-          refillSelection();
-
-          langSelection.value = languageCode;
-          viewedLanguage = languageCode;
-
+        if (langSelection.selectedOptions?.[0]?.value !== "%new") {
+          viewedLanguage = langSelection.selectedOptions?.[0]?.value ?? "%all";
           refillTable(viewedLanguage);
 
           return;
         }
 
-        viewedLanguage = langSelection.selectedOptions?.[0]?.value ?? "%all";
+        let languageCode = await prompt(
+          Scratch.translate(
+            "What should the language code be? (blank to cancel)"
+          )
+        );
+
+        if (!languageCode) {
+          langSelection.value = viewedLanguage;
+
+          return;
+        }
+
+        if (
+          Object.prototype.hasOwnProperty.call(localeObject, languageCode)
+        ) {
+          alert(
+            Scratch.translate("Language {lang} already exists.", {
+              lang: languageCode,
+            })
+          );
+
+          langSelection.value = viewedLanguage;
+
+          return;
+        }
+
+        Reflect.set(localeObject, languageCode, Object.create(null));
+
+        refillSelection();
+
+        langSelection.value = languageCode;
+        viewedLanguage = languageCode;
 
         refillTable(viewedLanguage);
       });
